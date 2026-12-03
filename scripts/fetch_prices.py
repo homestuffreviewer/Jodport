@@ -1,13 +1,41 @@
 """Fetch daily OHLC for tickers in tickers.txt into data/prices/<SYM>.json (runs in GitHub Actions)."""
 import csv, datetime, io, json, os, sys, time, urllib.request
 
-UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36"}
+UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36", "Accept": "application/json, text/plain, */*", "Accept-Language": "en-US,en;q=0.9"}
 OUT = "data/prices"
 
 def get(url):
     req = urllib.request.Request(url, headers=UA)
     with urllib.request.urlopen(req, timeout=30) as r:
         return r.read().decode()
+
+def yf(sym):
+    try:
+        import yfinance
+        h = yfinance.Ticker(sym).history(period="10y", interval="1d", auto_adjust=False)
+        rows = [[i.strftime("%Y-%m-%d"), *(round(float(r[k]), 4) for k in ("Open", "High", "Low", "Close"))]
+                for i, r in h.iterrows() if r["Close"] == r["Close"]]
+        return rows or None
+    except Exception as e:
+        print(f"  yfinance {sym}: {e}", file=sys.stderr)
+        return None
+
+def nasdaq(sym):
+    start = (datetime.date.today() - datetime.timedelta(days=3650)).isoformat()
+    for cls in ("etf", "stocks"):
+        try:
+            j = json.loads(get(f"https://api.nasdaq.com/api/quote/{sym.replace('-', '.')}/historical?assetclass={cls}&fromdate={start}&limit=9999"))
+            data = ((j.get("data") or {}).get("tradesTable") or {}).get("rows") or []
+            num = lambda v: float(str(v).replace("$", "").replace(",", ""))
+            rows = []
+            for r in data:
+                m, d, y = r["date"].split("/")
+                rows.append([f"{y}-{m}-{d}", *(round(num(r[k]), 4) for k in ("open", "high", "low", "close"))])
+            if rows:
+                return sorted(rows)
+        except Exception as e:
+            print(f"  nasdaq {cls} {sym}: {e}", file=sys.stderr)
+    return None
 
 def yahoo(sym):
     for host in ("query1", "query2"):
@@ -33,6 +61,9 @@ def yahoo(sym):
 def stooq(sym):
     try:
         txt = get(f"https://stooq.com/q/d/l/?s={sym.lower()}.us&i=d")
+        if not txt.startswith("Date"):
+            print(f"  stooq {sym}: {txt[:80]!r}", file=sys.stderr)
+            return None
         rows = []
         for r in csv.DictReader(io.StringIO(txt)):
             rows.append([r["Date"], *(round(float(r[k]), 4) for k in ("Open", "High", "Low", "Close"))])
@@ -50,7 +81,7 @@ def main():
             tickers.append(s)
     ok = []
     for s in tickers:
-        rows = yahoo(s) or stooq(s)
+        rows = yf(s) or nasdaq(s) or yahoo(s) or stooq(s)
         if not rows:
             print(f"FAILED {s}")
             if os.path.exists(f"{OUT}/{s}.json"):
