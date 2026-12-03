@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1420">
+<title>จดพอร์ต</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0f1420;--panel:#161c2b;--line:#252d40;--ink:#e8ecf4;--dim:#8a94a8;--up:#26a69a;--down:#ef5350;--avg:#f5a623;--acc:#4f8cff}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans Thai",system-ui,sans-serif}
+body{padding:env(safe-area-inset-top) 0 calc(70px + env(safe-area-inset-bottom));overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.up{color:var(--up)}.down{color:var(--down)}.dim{color:var(--dim)}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 6px}
+header h1{font-size:20px;margin:0;font-weight:700}
+header small{color:var(--dim);font-size:13px}
+.view{display:none;padding:0 16px 72px;max-width:900px;margin:0 auto}
+.view.on{display:block}
+.hero{padding:8px 0 16px}
+.hero .lbl{color:var(--dim);font-size:14px}
+.hero .big{font-size:clamp(32px,9vw,44px);font-weight:700;line-height:1.1}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.kpi{background:var(--panel);border-radius:12px;padding:10px 12px}
+.kpi .lbl{color:var(--dim);font-size:13px}
+.kpi .v{font-weight:600;font-size:16px}
+.list{display:flex;flex-direction:column;gap:8px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;text-align:left;width:100%}
+.card .sym{font-weight:700;font-size:17px}
+.card .tag{font-size:12px;color:var(--dim);margin-left:6px;font-weight:400}
+.card .r{text-align:right}
+.card>div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.empty{text-align:center;color:var(--dim);padding:40px 16px}
+.empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:6px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:8px 14px;min-height:40px}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.seg{display:inline-flex;background:var(--panel);border-radius:10px;padding:3px}
+.seg button{border:0;background:none;padding:6px 10px;border-radius:8px;min-height:36px}
+.seg button.on{background:var(--line);font-weight:600}
+#chartBox{position:relative;height:min(62vh,520px);background:#0b0f19;border-radius:12px;overflow:hidden}
+#chart{position:absolute;inset:0}
+#chartMsg{position:absolute;inset:0;display:none;place-items:center;text-align:center;color:var(--dim);padding:24px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 16px;margin:12px 0;font-size:15px}
+.stats>div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:6px 0}
+.stats>div>span:first-child{color:var(--dim)}
+h2{font-size:17px;margin:18px 0 8px}
+.tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--panel);border-radius:12px;padding:10px 12px;border:0;width:100%;text-align:left}
+.badge{font-size:13px;font-weight:700;border-radius:8px;padding:4px 8px}
+.badge.buy{background:rgba(38,166,154,.18);color:var(--up)}
+.badge.sell{background:rgba(239,83,80,.18);color:var(--down)}
+.tr .sub{color:var(--dim);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn{border:0;border-radius:12px;padding:12px 16px;min-height:46px;font-weight:600;background:var(--line)}
+.btn.pri{background:var(--acc);color:#fff}
+.btn.buy{background:var(--up);color:#fff}.btn.sell{background:var(--down);color:#fff}
+.btn.ghost{background:none;border:1px solid var(--line)}
+.btn.block{width:100%}
+nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);background:#121826ee;backdrop-filter:blur(8px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{border:0;background:none;color:var(--dim);padding:8px 0 10px;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:58px}
+nav button.on{color:var(--ink);font-weight:600}
+nav svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2}
+#fab{position:fixed;right:16px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:6;border:0;border-radius:18px;background:var(--acc);color:#fff;font-weight:700;padding:14px 20px;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:10}
+.sheet.on{display:flex}
+.sheet>form,.sheet>div{background:var(--panel);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+.sheet h3{margin:0 0 12px;font-size:18px}
+.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.f label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--dim)}
+.f .full{grid-column:1/-1}
+input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:16px;width:100%}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.side{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.side button{border:1px solid var(--line);background:var(--bg);border-radius:10px;min-height:46px;font-weight:600}
+.side button.on.buy{background:var(--up);border-color:var(--up);color:#fff}
+.side button.on.sell{background:var(--down);border-color:var(--down);color:#fff}
+.row{display:flex;gap:8px;margin-top:14px}
+.row>*{flex:1}
+.hint{font-size:13px;color:var(--dim);margin:4px 0 0}
+.link{background:none;border:0;color:var(--acc);padding:0;font-size:13px;text-align:left}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom));background:#2a3349;color:var(--ink);padding:10px 14px;border-radius:12px;display:none;gap:12px;align-items:center;z-index:20;max-width:92vw}
+#toast.on{display:flex}
+#toast button{background:none;border:0;color:var(--avg);font-weight:700}
+.set{background:var(--panel);border-radius:14px;padding:14px;margin-bottom:12px}
+.set h3{margin:0 0 6px;font-size:16px}
+.set p{margin:0 0 10px;color:var(--dim);font-size:14px}
+.set .row{margin-top:8px}
+@media(max-width:520px){.stats{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header><h1>จดพอร์ต</h1><small id="status"></small></header>
+
+<section id="v-port" class="view on">
+  <div class="hero">
+    <div class="lbl">มูลค่าพอร์ต (USD)</div>
+    <div class="big num" id="tVal">–</div>
+    <div class="num" id="tChg"></div>
+    <div class="kpis">
+      <div class="kpi"><div class="lbl">ต้นทุนที่ถืออยู่</div><div class="v num" id="tCost">–</div></div>
+      <div class="kpi"><div class="lbl">กำไรยังไม่ขาย</div><div class="v num" id="tUnr">–</div></div>
+      <div class="kpi"><div class="lbl">กำไรที่ขายแล้ว</div><div class="v num" id="tReal">–</div></div>
+    </div>
+  </div>
+  <div class="list" id="assetList"></div>
+</section>
+
+<section id="v-chart" class="view">
+  <div class="chips" id="assetChips"></div>
+  <div class="bar">
+    <div class="seg" id="ivSeg"><button data-iv="1d">วัน</button><button data-iv="1w" class="on">สัปดาห์</button></div>
+    <div class="seg" id="lineSeg"><button data-l="1" class="on">เส้นราคา</button><button data-l="0">แค่จุด</button></div>
+  </div>
+  <div id="chartBox"><div id="chart"></div><div id="chartMsg"></div></div>
+  <p class="hint" id="chartNote"></p>
+  <div class="stats" id="assetStats"></div>
+  <div class="row" style="margin-top:4px"><button class="btn buy" id="qBuy">+ ซื้อ</button><button class="btn sell" id="qSell">+ ขาย</button></div>
+  <h2>รายการของสินทรัพย์นี้</h2>
+  <div class="list" id="assetTrades"></div>
+  <div class="row"><button class="btn ghost" id="manualBtn">ตั้งราคาปัจจุบันเอง</button><button class="btn ghost" id="delAssetBtn">ลบสินทรัพย์นี้</button></div>
+</section>
+
+<section id="v-log" class="view">
+  <div class="chips" id="logChips"></div>
+  <div class="list" id="logList"></div>
+</section>
+
+<section id="v-set" class="view">
+  <div class="set">
+    <h3>สำรองข้อมูล</h3>
+    <p id="bkInfo">ข้อมูลเก็บอยู่ในมือถือเครื่องนี้เท่านั้น สำรองเป็นไฟล์ไว้ใน Google Drive หรือส่งเข้า LINE ตัวเอง เวลาเปลี่ยนเครื่องให้นำเข้าไฟล์นี้</p>
+    <div class="row"><button class="btn pri" id="expBtn">บันทึกไฟล์สำรอง</button><button class="btn ghost" id="shareBtn">แชร์ไฟล์</button></div>
+    <div class="row"><button class="btn ghost" id="copyBtn">คัดลอกเป็นข้อความ</button></div>
+  </div>
+  <div class="set">
+    <h3>นำเข้าข้อมูล</h3>
+    <p>เลือกไฟล์สำรอง (.json) หรือวางข้อความที่คัดลอกไว้ ข้อมูลเดิมในเครื่องจะถูกแทนที่</p>
+    <input type="file" id="impFile" accept=".json,application/json,text/plain">
+    <textarea id="impText" rows="3" placeholder="หรือวางข้อความสำรองที่นี่" style="margin-top:8px"></textarea>
+    <div class="row"><button class="btn ghost" id="impTextBtn">นำเข้าจากข้อความ</button></div>
+  </div>
+  <div class="set">
+    <h3>แหล่งราคา</h3>
+    <p>คริปโต: ราคาจาก Binance (สำรองด้วย OKX) เทียบ USDT<br>ETF สหรัฐ: ราคาปิดรายวัน อัปเดตอัตโนมัติวันละครั้งหลังตลาดปิด<br>ETF ที่ดึงราคาให้ตอนนี้: <span id="tickList">–</span></p>
+  </div>
+  <div class="set">
+    <h3>ล้างข้อมูลทั้งหมด</h3>
+    <p>ลบรายการทั้งหมดในเครื่องนี้ ควรสำรองก่อน</p>
+    <button class="btn ghost" id="wipeBtn">ล้างข้อมูล</button>
+  </div>
+  <p class="hint" id="ver"></p>
+</section>
+
+<button id="fab">+ บันทึก</button>
+
+<nav>
+  <button data-v="port" class="on"><svg viewBox="0 0 24 24"><path d="M3 12l9-8 9 8M5 10v10h14V10"/></svg>พอร์ต</button>
+  <button data-v="chart"><svg viewBox="0 0 24 24"><path d="M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-3M20 16V6"/></svg>กราฟ</button>
+  <button data-v="log"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>รายการ</button>
+  <button data-v="set"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v3h16v-3"/></svg>สำรอง</button>
+</nav>
+
+<div class="sheet" id="tradeSheet">
+  <form id="tradeForm" autocomplete="off">
+    <h3 id="formTitle">บันทึกรายการ</h3>
+    <div class="side" id="sideSeg"><button type="button" data-s="buy" class="buy on">ซื้อ</button><button type="button" data-s="sell" class="sell">ขาย</button></div>
+    <div class="f" style="margin-top:12px">
+      <label>ประเภท<select id="fType"><option value="crypto">คริปโต (Binance)</option><option value="etf">ETF / หุ้นสหรัฐ</option></select></label>
+      <label>สัญลักษณ์<input id="fSym" list="symList" placeholder="BTC หรือ QQQI" required autocapitalize="characters"></label>
+      <datalist id="symList"></datalist>
+      <label>วันที่<input id="fDate" type="date" required></label>
+      <label>ราคาต่อหน่วย (USD)<input id="fPrice" type="number" inputmode="decimal" step="any" min="0" required></label>
+      <label>จำนวนหน่วย<input id="fQty" type="number" inputmode="decimal" step="any" min="0"></label>
+      <label>หรือยอดเงิน (USD)<input id="fAmt" type="number" inputmode="decimal" step="any" min="0"></label>
+      <label>ค่าธรรมเนียม (USD)<input id="fFee" type="number" inputmode="decimal" step="any" min="0" placeholder="0"></label>
+      <label>บันทึกย่อ<input id="fNote" placeholder="เช่น DCA เดือนนี้"></label>
+      <div class="full"><button type="button" class="link" id="useLast"></button><p class="hint" id="fCalc"></p></div>
+    </div>
+    <div class="row"><button type="button" class="btn ghost" id="fDel" hidden>ลบ</button><button type="button" class="btn ghost" id="fCancel">ยกเลิก</button><button class="btn pri" id="fSave">บันทึก</button></div>
+  </form>
+</div>
+
+<div class="sheet" id="askSheet"><div><h3 id="askT"></h3><p class="dim" id="askP"></p><input id="askIn" hidden type="number" inputmode="decimal" step="any"><div class="row"><button class="btn ghost" id="askNo">ยกเลิก</button><button class="btn pri" id="askYes">ตกลง</button></div></div></div>
+<div id="toast"><span id="toastT"></span><button id="toastB"></button></div>
+
+<script src="lightweight-charts.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
